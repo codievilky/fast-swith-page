@@ -1,0 +1,106 @@
+{
+  "name": "Edge Quick Switch Extension",
+  "description": "Edge浏览器快捷切换扩展",
+  "version": "1.0",
+  "files": {
+    "manifest.json": {
+      "description": "扩展的配置文件，定义了扩展的基本信息、权限和功能入口",
+      "key_points": [
+        "使用 manifest v3 规范",
+        "定义了storage、tabs、commands权限",
+        "配置了3个快捷键命令",
+        "设置了popup页面和background脚本"
+      ]
+    },
+    "popup/popup.html": {
+      "description": "扩展的配置界面",
+      "key_points": [
+        "包含3个快捷键配置输入框",
+        "每个输入框对应一个快捷键",
+        "支持输入完整URL（包含协议和端口）"
+      ]
+    },
+    "popup/popup.css": {
+      "description": "配置界面的样式文件",
+      "key_points": [
+        "定义了输入框和按钮的样式",
+        "响应式布局，宽度400px"
+      ]
+    },
+    "popup/popup.js": {
+      "description": "配置界面的交互逻辑",
+      "key_points": [
+        "使用chrome.storage.sync保存配置",
+        "加载已保存的配置",
+        "处理保存按钮点击事件"
+      ]
+    },
+    "background/background.js": {
+      "description": "扩展的核心逻辑",
+      "key_points": [
+        "处理快捷键命令",
+        "匹配和切换标签页",
+        "支持hostname和port的精确匹配",
+        "处理新标签页的创建"
+      ]
+    },
+    "icons/icon.svg": {
+      "description": "扩展图标的SVG源文件",
+      "key_points": [
+        "简单的蓝色方框加白色加号设计",
+        "用于生成不同尺寸的PNG图标"
+      ]
+    },
+    "create_icons.py": {
+      "description": "图标生成脚本",
+      "key_points": [
+        "将SVG转换为不同尺寸的PNG",
+        "生成16x16、48x48、128x128三种尺寸"
+      ]
+    },
+    "content/content.js": {
+      "description": "内容脚本（当前未使用）",
+      "key_points": [
+        "预留的内容脚本文件",
+        "可用于将来扩展功能"
+      ]
+    }
+  },
+  "features": {
+    "url_matching": {
+      "description": "URL匹配规则",
+      "details": [
+        "支持完整URL配置（http/https）",
+        "支持自定义端口号",
+        "精确匹配hostname和port",
+        "默认端口处理（80）"
+      ]
+    },
+    "tab_switching": {
+      "description": "标签页切换逻辑",
+      "details": [
+        "无匹配标签页时创建新标签",
+        "单个匹配时直接切换",
+        "多个匹配时循环切换",
+        "支持跨窗口切换"
+      ]
+    },
+    "shortcuts": {
+      "description": "快捷键配置",
+      "details": [
+        "Command+Shift+1",
+        "Command+Shift+2",
+        "Command+Shift+3"
+      ]
+    }
+  },
+  "development": {
+    "environment": "Edge浏览器扩展开发环境",
+    "manifest_version": 3,
+    "permissions": [
+      "storage",
+      "tabs",
+      "commands"
+    ]
+  }
+} 
