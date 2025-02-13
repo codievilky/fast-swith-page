@@ -19,6 +19,9 @@ class TabHistory {
     this.maxSize = maxSize;
     this.idToNode = new Map();  // tabId 到节点的映射
     this.urlToNode = new Map();  // url 到节点的映射，用于去重
+    console.log('TabHistory 初始化完成，最大容量:', maxSize);
+
+    this.load();
   }
 
   // 序列化历史记录为普通对象
@@ -37,20 +40,29 @@ class TabHistory {
       node = node.next;
     }
 
-    return {
+    const serializedData = {
       nodes,
       currentId,
       size: this.size,
-      timestamp: Date.now()  // 添加时间戳
+      timestamp: Date.now()
     };
+    
+    console.log('序列化历史记录:', serializedData);
+    return serializedData;
   }
 
   // 从序列化数据恢复历史记录
   deserialize(data) {
-    if (!data || !data.nodes || !Array.isArray(data.nodes)) return;
+    console.log('开始反序列化数据:', data);
+    
+    if (!data || !data.nodes || !Array.isArray(data.nodes)) {
+      console.warn('反序列化失败: 无效的数据格式');
+      return;
+    }
 
     // 检查时间戳，如果超过6小时就不恢复了（用于处理异常关闭的情况）
     if (data.timestamp && Date.now() - data.timestamp > 6 * 60 * 60 * 1000) {
+      console.warn('反序列化取消: 数据已过期');
       return;
     }
 
@@ -88,14 +100,22 @@ class TabHistory {
     }
 
     this.tail = prevNode;
+    console.log('反序列化完成，当前大小:', this.size);
   }
 
   // 保存历史记录到存储
   async save() {
     try {
+      const serializedData = this.serialize();
+      console.log('开始保存历史记录');
       await chrome.storage.local.set({
-        tabHistory: this.serialize()
+        tabHistory: serializedData
       });
+      console.log('历史记录保存成功');
+      
+      // 验证保存的数据
+      const { tabHistory } = await chrome.storage.local.get('tabHistory');
+      console.log('验证保存的历史记录:', tabHistory);
     } catch (e) {
       console.error('保存历史记录失败:', e);
     }
@@ -104,9 +124,23 @@ class TabHistory {
   // 从存储加载历史记录
   async load() {
     try {
+      console.log('开始加载历史记录');
       const { tabHistory } = await chrome.storage.local.get('tabHistory');
+      console.log('从存储中读取的历史记录:', tabHistory);
+      
       if (tabHistory) {
         this.deserialize(tabHistory);
+      } else {
+        console.log('没有找到保存的历史记录');
+      }
+      // 如果没有历史记录，初始化当前标签页
+      if (this.size === 0) {
+        console.log('没有历史记录，初始化当前标签页');
+        const tabs = chrome.tabs.query({ active: true, currentWindow: true });
+        if (tabs.length > 0) {
+          console.log('添加当前活动标签页到历史记录:', tabs[0]);
+          this.addTab(tabs[0]);
+        }
       }
     } catch (e) {
       console.error('加载历史记录失败:', e);
@@ -228,9 +262,7 @@ class TabHistory {
       const tab = await chrome.tabs.get(nextNode.id);
       // 激活标签页
       await chrome.tabs.update(tab.id, { active: true });
-      await chrome.windows.update(tab.windowId, { focused: true });
       this.current = nextNode;
-      await this.save();
       return true;
     } catch (e) {
       // 标签页不存在，移除它并继续尝试
@@ -240,8 +272,8 @@ class TabHistory {
   }
 }
 
-// 创建历史记录实例
 const tabHistory = new TabHistory(50);
+
 
 // 监听标签页激活事件
 chrome.tabs.onActivated.addListener(async (activeInfo) => {
@@ -308,7 +340,6 @@ chrome.commands.onCommand.addListener(async (command) => {
         matchingTabs[0];
       
       await chrome.tabs.update(targetTab.id, { active: true });
-      await chrome.windows.update(targetTab.windowId, { focused: true });
     }
   } catch (e) {
     console.error('命令处理错误:', e);
@@ -322,24 +353,20 @@ chrome.commands.onCommand.addListener(async (command) => {
 // 初始化扩展
 async function initializeExtension() {
   try {
-    // 加载保存的历史记录
-    await tabHistory.load();
+    console.log('开始初始化扩展');
     
-    // 如果没有历史记录，初始化当前标签页
-    if (tabHistory.size === 0) {
-      const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (tabs.length > 0) {
-        await tabHistory.addTab(tabs[0]);
-      }
-    }
-    
-    // 原有的初始化逻辑
+    // 加载配置
     const { configs } = await chrome.storage.sync.get('configs');
+    console.log('加载的配置:', configs);
+    
     if (!configs) {
-      await chrome.storage.sync.set({ 
-        configs: [{ shortcut: '', url: '' }] 
-      });
+      console.log('没有找到配置，创建默认配置');
+      const defaultConfigs = [{ shortcut: '', url: '' }];
+      await chrome.storage.sync.set({ configs: defaultConfigs });
+      console.log('默认配置已保存');
     }
+    
+    console.log('扩展初始化完成');
   } catch (e) {
     console.error('初始化错误:', e);
   }
@@ -347,14 +374,15 @@ async function initializeExtension() {
 
 // 监听扩展安装和更新
 chrome.runtime.onInstalled.addListener(async () => {
-  console.log('扩展已安装或更新');
+  console.log('扩展已安装或更新，开始初始化');
   await initializeExtension();
 });
 
 // 监听扩展启动（浏览器打开时）
 chrome.runtime.onStartup.addListener(async () => {
-  console.log('浏览器已启动');
+  console.log('浏览器已启动，开始初始化');
   // 清除旧的历史记录
+  console.log('清除旧的历史记录');
   await chrome.storage.local.remove('tabHistory');
   await initializeExtension();
 });
@@ -364,7 +392,7 @@ chrome.windows.onRemoved.addListener(async (windowId) => {
   // 检查是否还有其他窗口
   const windows = await chrome.windows.getAll();
   if (windows.length === 0) {
-    // 最后一个窗口关闭，清除历史记录
+    console.log('最后一个窗口关闭，清除历史记录');
     await chrome.storage.local.remove('tabHistory');
   }
 });
