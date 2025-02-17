@@ -141,13 +141,10 @@ class TabHistory {
         console.log('没有找到保存的历史记录');
       }
       // 如果没有历史记录，初始化当前标签页
-      if (this.size === 0) {
-        console.log('没有历史记录，初始化当前标签页');
-        const tabs = chrome.tabs.query({ active: true, currentWindow: true });
-        if (tabs.length > 0) {
-          console.log('添加当前活动标签页到历史记录:', tabs[0]);
-          this.addTab(tabs[0]);
-        }
+      const tabs = chrome.tabs.query({ active: true, currentWindow: true });
+      if (tabs.length > 0) {
+        console.log('添加当前活动标签页到历史记录:', tabs[0]);
+        this.addTab(tabs[0]);
       }
     } catch (e) {
       console.error('加载历史记录失败:', e);
