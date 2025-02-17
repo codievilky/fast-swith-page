@@ -212,24 +212,8 @@ class TabHistory {
       return;
     }
 
-    // 将新节点插入到头部
-    newNode.next = this.head;
-    this.head.prev = newNode;
-    this.head = newNode;
-    
-    if (this.current) {
-      const currentNode = this.current;
-      // 从原位置移除当前节点
-      if (currentNode.prev) currentNode.prev.next = currentNode.next;
-      if (currentNode.next) currentNode.next.prev = currentNode.prev;
-      if (currentNode === this.tail) this.tail = currentNode.prev;
-      
-      // 将当前节点插入到新节点后面
-      currentNode.next = newNode.next;
-      currentNode.prev = newNode;
-      if (newNode.next) newNode.next.prev = currentNode;
-      newNode.next = currentNode;
-    }
+    this.#moveToHead(this.current);
+    this.#moveToHead(newNode);
 
     this.current = newNode;
     this.size++;
