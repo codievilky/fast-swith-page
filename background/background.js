@@ -19,6 +19,7 @@ class TabHistory {
     this.maxSize = maxSize;
     this.idToNode = new Map();  // tabId 到节点的映射
     this.urlToNode = new Map();  // url 到节点的映射，用于去重
+    this.saveTimer = null;  // 用于防抖的计时器
     console.log('TabHistory 初始化完成，最大容量:', maxSize);
 
     this.load();
@@ -105,20 +106,26 @@ class TabHistory {
 
   // 保存历史记录到存储
   async save() {
-    try {
-      const serializedData = this.serialize();
-      console.log('开始保存历史记录');
-      await chrome.storage.local.set({
-        tabHistory: serializedData
-      });
-      console.log('历史记录保存成功');
-      
-      // 验证保存的数据
-      const { tabHistory } = await chrome.storage.local.get('tabHistory');
-      console.log('验证保存的历史记录:', tabHistory);
-    } catch (e) {
-      console.error('保存历史记录失败:', e);
+    // 如果已经有一个计时器在运行，清除它
+    if (this.saveTimer) {
+      return;
     }
+
+    // 设置一个新的计时器，10秒后执行保存操作
+    this.saveTimer = setTimeout(async () => {
+      try {
+        const serializedData = this.serialize();
+        console.log('开始保存历史记录');
+        await chrome.storage.local.set({
+          tabHistory: serializedData
+        });
+        console.log('历史记录保存成功');
+      } catch (e) {
+        console.error('保存历史记录失败:', e);
+      } finally {
+        this.saveTimer = null;
+      }
+    }, 10000);  // 10秒延迟
   }
 
   // 从存储加载历史记录
