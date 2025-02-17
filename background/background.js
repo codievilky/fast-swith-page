@@ -18,7 +18,6 @@ class TabHistory {
     this.size = 0;
     this.maxSize = maxSize;
     this.idToNode = new Map();  // tabId 到节点的映射
-    this.urlToNode = new Map();  // url 到节点的映射，用于去重
     this.saveTimer = null;  // 用于防抖的计时器
     console.log('TabHistory 初始化完成，最大容量:', maxSize);
 
@@ -48,13 +47,12 @@ class TabHistory {
       timestamp: Date.now()
     };
     
-    console.log('序列化历史记录:', serializedData);
+    console.log('序列化历史记录:', serializedData, this.head);
     return serializedData;
   }
 
   // 从序列化数据恢复历史记录
   deserialize(data) {
-    console.log('开始反序列化数据:', data);
     
     if (!data || !data.nodes || !Array.isArray(data.nodes)) {
       console.warn('反序列化失败: 无效的数据格式');
@@ -72,7 +70,6 @@ class TabHistory {
     this.current = null;
     this.size = 0;
     this.idToNode.clear();
-    this.urlToNode.clear();
 
     let prevNode = null;
     for (const nodeData of data.nodes) {
@@ -95,13 +92,12 @@ class TabHistory {
       }
 
       this.idToNode.set(node.id, node);
-      this.urlToNode.set(node.url, node);
       prevNode = node;
       this.size++;
     }
 
     this.tail = prevNode;
-    console.log('反序列化完成，当前大小:', this.size);
+    console.log('反序列化完成，当前大小:', this.size, this.head);
   }
 
   // 保存历史记录到存储
@@ -155,7 +151,6 @@ class TabHistory {
   #removeNode(node) {
     // 从映射中移除
     this.idToNode.delete(node.id);
-    this.urlToNode.delete(node.url);
 
     // 如果是当前节点，移动到前一个或后一个节点
     if (this.current === node) {
@@ -189,34 +184,30 @@ class TabHistory {
   }
 
   async addTab(tab) {
-    // 检查是否已存在相同 URL 的标签页
-    const existingNode = this.urlToNode.get(tab.url);
-    if (existingNode) {
+    // 检查是否已存在相同 ID 的标签页
+    let needAddNode = this.idToNode.get(tab.id);
+    if (needAddNode) {
       // 如果是当前标签页，不做任何操作
-      if (existingNode.id === this.current?.id) {
+      if (needAddNode === this.current) {
         return;
       }
-      // 将已存在的节点移动到头部，并更新其 ID
-      this.#removeNode(existingNode);
-    }
-
-    const newNode = new TabHistoryNode(tab);
-    this.idToNode.set(tab.id, newNode);
-    this.urlToNode.set(tab.url, newNode);
-
-    if (!this.head) {
-      // 第一个节点
-      this.head = this.tail = this.current = newNode;
-      this.size = 1;
-      await this.save();
-      return;
+    } else {
+      needAddNode = new TabHistoryNode(tab);
+      this.size++;
+      this.idToNode.set(tab.id, needAddNode);
+      if (!this.head) {
+        // 第一个节点
+        this.head = this.tail = this.current = needAddNode;
+        this.size = 1;
+        await this.save();
+        return;
+      }
     }
 
     this.#moveToHead(this.current);
-    this.#moveToHead(newNode);
+    this.#moveToHead(needAddNode);
 
-    this.current = newNode;
-    this.size++;
+    this.current = needAddNode;
 
     // 如果超过最大长度，移除尾部节点
     if (this.size > this.maxSize) {
@@ -224,7 +215,6 @@ class TabHistory {
       this.tail = this.tail.prev;
       this.tail.next = null;
       this.idToNode.delete(oldTail.id);
-      this.urlToNode.delete(oldTail.url);
       this.size--;
     }
 
