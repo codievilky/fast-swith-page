@@ -1,32 +1,127 @@
-import base64
+from pathlib import Path
 
-# 16x16 图标
-icon16_base64 = """
-iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAACXBIWXMAAAsTAAALEwEAmpwYAAABP0lEQVQ4jZ2TsUrDUBSGv5ObtCRpSAyFQsEKDg4uDg4ODg4ODg4OPkLfwcHBwUfwERwcHBwcHBwcHBwcOhQKpYRQQtKQNiEJuTkOaYQ0TUv9l3u53PM/5z/nHmVrPQbAyjwCZJ5j5h4AQegDEIQBAL7vk6YJAKqVuQAoioJtNwHQNK1yqVSyrK4DQJZlACRJKvNxHANg2zYAjuNgmiYAhmEgiiKKohSQJHXRNA1BECiQJDXRNA1d18tnkiSVEBVFwbbtMoKu6wXkOKaEhGFYJhFFEUEQyoyu6+XkPM+LDlQVwzAQRbEYIk1Tsixjs9kQRRGr1YrtdovneQwGA1zXZblc4vs+0+mU+XxOkiQPEKXX6z2Px2PG4zGTyYTZbIbruriumyMfaK1WyxuNRt5ut/NOp5O3Wq283W7nzWYzB/gFMVmF7iw3qmQAAAAASUVORK5CYII=
-"""
+from PIL import Image, ImageDraw
 
-# 48x48 图标
-icon48_base64 = """
-iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAACXBIWXMAAAsTAAALEwEAmpwYAAADv0lEQVRoge2ZTUhUURTHf3fezPQ0OuM4fjA2FhFBEVGLwHAhQosWtWgRLVoEQdCiRYtaFBUtXLSoRS2iRdCiRRAtgoiIFhEV0aKIiKiIiCjUfFcdzXydeTMvF6MNOvP03XlvxoX+4S7evffc87/n3nvOPVcxxrQBrcBBwMV/DhV4D7wFMMa0A53AGaAa/31kgEHgCvBaAW4BF4Ei/LeRAi4Cg8pf7v8JxBjzl/v/BzHGYIxhzZy/AhQBVVVRVXVBpygKiqKgaRqapqFpGrquY5ommqahaRqGYaCqKoZhoOs6uq5jGAa6rqNpGqqqYpomhmFgGAamaWIYBoqioKoqiqKgqiqKohTkVFVFURSMMRhjyOVy5HI5TNMkm82SzWbJ5XJks1lisRjxeJxEIkEymSSRSJBMJkkmk6RSKVKpFOl0mnQ6TTqdJpPJkMlkyGazZLNZcrkc2WyWXC6HMaZwL5/Pk8/nyefzGGPQgQZgH1AHVAJlQDFQAhQBLqADGqADBqAXXlNBzgA5QM5fM0AaSAEJIA7EgBgQBaLAFPATmAQmgHFgDJgGpvMPHwF6gKPALqAFqAeqgXKgFPCAIsANuAEX4MhfHYX7dkAv/K4X5DRAwX7iBcgCSex9kMJ+8AQQBsLAb2ACGAfGsD/CKDCC/XFGgO/AT6BRAQ4DR4D9QDtQh/2E5YAXKMYWdWA/rQM7CjrsD6NjC2vYwgp2JDLYH0PG3vQp7A0/DUwCv4Af2JEYw47EMPAF+AZ8wY7QVwU4DhwD9gI7gQagBqjEfmovoGMLO7GF3diRcBWu69hRcGA/vYItnsGOQho7AglgFvtDhLEjMAGMYkfgM/AJ+Ah8AD4oQBdwHDgA7MYWrwOqgDKgBPBgR8CFLZ7fBxp2FDQW9oGCvQ8y2JufwN78aWASOwJjwA/s6HzF3geDwHvgnQKcBE4BXUAHsAXYiC1ehv3UHmxxJ7a4s3B1ACZ2FFTsjc9hb34aOwoJ7M3/jR2BUewIfMOOzkfgPfAWeKMAZ4EzwEGgE9gGbMIWL8OOgAdb3IUt7sIWdxREDQv7IIe9+RnsTZ/DjkIMOwJh7AiMY0fgO3YEhrAj8A54A7xSgPPAOaAb2ANsxRavxhYvwY6AG1vcgS3uxBZ3YEdBwY6Cgr35eezNT2NHII4dgRnsCExiR2AEOwJD2BF4DbwEXijAReA8cBjYD2zHFq/EFvdhi3uwxR3Y4k5scQe2uIIdBQVbPIe9+WnsCMSxIzCLHYEJ7AiMYEdgCDsCr4DnwDMFuAxcAY5iP3k7UIMtXoIt7sIWd2KLO7DFHf8AoXaWu5+XB+YAAAAASUVORK5CYII=
-"""
 
-# 128x128 图标
-icon128_base64 = """
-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
-"""
+ICON_DIR = Path(__file__).parent / "icons"
+BASE_SIZE = 128
+OUTPUT_SIZES = (16, 32, 48, 128)
 
-def save_base64_to_png(base64_str, filename):
-    # 移除可能的头部空白和换行符
-    base64_str = base64_str.strip()
-    # 解码 Base64 数据
-    image_data = base64.b64decode(base64_str)
-    # 保存为 PNG 文件
-    with open(filename, 'wb') as f:
-        f.write(image_data)
 
-# 保存图标文件
-save_base64_to_png(icon16_base64, 'icons/icon16.png')
-save_base64_to_png(icon48_base64, 'icons/icon48.png')
-save_base64_to_png(icon128_base64, 'icons/icon128.png')
+def hex_to_rgb(hex_color):
+    hex_color = hex_color.lstrip("#")
+    return tuple(int(hex_color[index:index + 2], 16) for index in (0, 2, 4))
 
-print("图标文件已创建完成！") 
+
+def lerp(start, end, progress):
+    return int(start + (end - start) * progress)
+
+
+def blend(color_a, color_b, progress):
+    return tuple(lerp(a, b, progress) for a, b in zip(color_a, color_b))
+
+
+def scaled_rect(rect, scale):
+    return tuple(value * scale for value in rect)
+
+
+def scaled_points(points, scale):
+    return [(x * scale, y * scale) for x, y in points]
+
+
+def draw_round_rect(draw, rect, radius, fill, scale):
+    draw.rounded_rectangle(scaled_rect(rect, scale), radius=radius * scale, fill=fill)
+
+
+def draw_gradient_background(image, scale):
+    width, height = image.size
+    colors = [
+        hex_to_rgb("#0078d4"),
+        hex_to_rgb("#0f8fbd"),
+        hex_to_rgb("#16a34a"),
+    ]
+
+    gradient = Image.new("RGBA", image.size)
+    pixels = gradient.load()
+
+    for y in range(height):
+        for x in range(width):
+            progress = (x + y) / (width + height - 2)
+            if progress < 0.55:
+                color = blend(colors[0], colors[1], progress / 0.55)
+            else:
+                color = blend(colors[1], colors[2], (progress - 0.55) / 0.45)
+            pixels[x, y] = (*color, 255)
+
+    mask = Image.new("L", image.size, 0)
+    mask_draw = ImageDraw.Draw(mask)
+    mask_draw.rounded_rectangle(
+        scaled_rect((8, 8, 120, 120), scale),
+        radius=26 * scale,
+        fill=255,
+    )
+    image.alpha_composite(Image.composite(gradient, Image.new("RGBA", image.size), mask))
+
+
+def rounded_icon_mask(size, scale):
+    mask = Image.new("L", (size, size), 0)
+    mask_draw = ImageDraw.Draw(mask)
+    mask_draw.rounded_rectangle(
+        scaled_rect((8, 8, 120, 120), scale),
+        radius=26 * scale,
+        fill=255,
+    )
+    return mask
+
+
+def draw_icon(size):
+    scale = max(4, round(size / BASE_SIZE * 8))
+    canvas_size = BASE_SIZE * scale
+    image = Image.new("RGBA", (canvas_size, canvas_size), (0, 0, 0, 0))
+    draw_gradient_background(image, scale)
+
+    overlay = Image.new("RGBA", image.size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+
+    highlight = Image.new("RGBA", image.size, (0, 0, 0, 0))
+    highlight_draw = ImageDraw.Draw(highlight)
+    highlight_draw.pieslice(scaled_rect((0, -12, 144, 106), scale), 180, 360, fill=(255, 255, 255, 26))
+    overlay.alpha_composite(Image.composite(highlight, Image.new("RGBA", image.size), rounded_icon_mask(canvas_size, scale)))
+
+    draw_round_rect(draw, (38, 32, 106, 82), 10, (7, 55, 99, 54), scale)
+    draw_round_rect(draw, (34, 28, 102, 78), 10, (191, 219, 254, 224), scale)
+    draw_round_rect(draw, (42, 39, 84, 45), 3, (96, 165, 250, 184), scale)
+    draw_round_rect(draw, (42, 52, 90, 58), 3, (219, 234, 254, 220), scale)
+
+    draw_round_rect(draw, (28, 47, 108, 105), 11, (7, 55, 99, 58), scale)
+    draw_round_rect(draw, (24, 43, 104, 101), 11, (255, 255, 255, 255), scale)
+
+    for cx, fill in ((36, "#38bdf8"), (46, "#7dd3fc"), (56, "#bbf7d0")):
+        radius = 3.4
+        draw.ellipse(scaled_rect((cx - radius, 56 - radius, cx + radius, 56 + radius), scale), fill=(*hex_to_rgb(fill), 255))
+
+    draw_round_rect(draw, (35, 68, 93, 73.5), 2.75, (*hex_to_rgb("#dbeafe"), 255), scale)
+    draw_round_rect(draw, (35, 79, 80, 84.5), 2.75, (*hex_to_rgb("#dcfce7"), 255), scale)
+
+    arrow_width = 8 * scale
+    draw.line(scaled_points([(42, 66), (81, 66)], scale), fill=(*hex_to_rgb("#0284c7"), 255), width=arrow_width)
+    draw.polygon(scaled_points([(80, 56), (98, 66), (80, 76)], scale), fill=(*hex_to_rgb("#0284c7"), 255))
+    draw.line(scaled_points([(86, 84), (47, 84)], scale), fill=(*hex_to_rgb("#16a34a"), 255), width=arrow_width)
+    draw.polygon(scaled_points([(48, 74), (30, 84), (48, 94)], scale), fill=(*hex_to_rgb("#16a34a"), 255))
+
+    image.alpha_composite(overlay)
+    return image.resize((size, size), Image.Resampling.LANCZOS)
+
+
+def main():
+    ICON_DIR.mkdir(exist_ok=True)
+
+    for size in OUTPUT_SIZES:
+        icon = draw_icon(size)
+        icon.save(ICON_DIR / f"icon{size}.png")
+
+    print("Generated icons: " + ", ".join(f"icon{size}.png" for size in OUTPUT_SIZES))
+
+
+if __name__ == "__main__":
+    main()
